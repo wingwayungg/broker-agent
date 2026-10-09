@@ -1,0 +1,61 @@
+name: CI
+on:
+  pull_request:
+  push:
+    branches: [main, staging]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  python:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.14"
+          cache: pip
+          cache-dependency-path: backend/requirements-dev.txt
+      # pyproject.toml points pyright's venvPath at <repo root>/venv,
+      # so install there rather than into the system Python.
+      - name: Create venv and install dev lock
+        working-directory: .
+        run: |
+          python -m venv venv
+          venv/bin/pip install -r backend/requirements-dev.txt
+      - run: ../venv/bin/ruff check .
+      - run: ../venv/bin/ruff format --check .
+      - run: ../venv/bin/pyright
+      - run: ../venv/bin/python -m pytest
+
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v6
+      # No `version:` — the action reads packageManager (pnpm@10.34.5)
+      # from frontend/package.json.
+      - uses: pnpm/action-setup@v5
+        with:
+          package_json_file: frontend/package.json
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: frontend/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm audit
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - run: pnpm vitest run
+      - run: pnpm build
