@@ -73,13 +73,14 @@ header {
   border-bottom: 1px solid var(--border);
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  gap: 4px;
 }
 
 header .title {
   display: flex;
   align-items: center;
   gap: 8px;
+  margin-right: auto;
   font-size: 15px;
   font-weight: 600;
 }
@@ -111,6 +112,24 @@ header button {
 header button:hover:not(:disabled) {
   background: var(--surface);
   color: var(--fg);
+}
+
+header a.github {
+  display: flex;
+  padding: 6px;
+  border-radius: 6px;
+  color: var(--muted-fg);
+}
+
+header a.github:hover {
+  background: var(--surface);
+  color: var(--fg);
+}
+
+header a.github svg {
+  width: 18px;
+  height: 18px;
+  display: block;
 }
 
 header button.hidden {
