@@ -111,7 +111,7 @@ export function createChatStore(initial: ThreadView | null) {
                 .then((id) => postMessage(id, text))
                 .then((res) => {
                     if (!res.ok || !res.body) {
-                        const message = res.status === 409 ? "Still working on the previous message." : `Something went wrong (${res.status}). Try again.`;
+                        const message = res.status === 409 ? "Still working on the previous message." : res.status === 429 ? "Too many requests right now. Wait a moment and try again." : `Something went wrong (${res.status}). Try again.`;
                         dispatch({ type: "replace", key: status.key, item: textItem("error", message) });
                         return;
                     }
