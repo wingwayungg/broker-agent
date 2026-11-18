@@ -1,5 +1,5 @@
 // Browser-side calls to the agent API, through the same-origin /api proxy
-// (app/api/[...path]/route.ts).
+// (app/api/threads/**/route.ts).
 
 import type { ThreadView } from "./types";
 
