@@ -29,7 +29,14 @@ else:
     raise SystemExit("The API did not start")
 PY
 
-HOSTNAME=0.0.0.0 PORT="${PORT:-3000}" node "${NEXT_SERVER:-frontend/server.js}" &
+next_server="${NEXT_SERVER:-frontend/server.js}"
+
+# Next copies each prerendered page here on its first request and reads the copy
+# before the build's own. Fly keeps the machine's writable layer across deploys,
+# so a copy from an older build would serve links to chunks the new image lacks.
+rm -rf "$(dirname "$next_server")/.next/server/route-cache"
+
+HOSTNAME=0.0.0.0 PORT="${PORT:-3000}" node "$next_server" &
 web=$!
 
 # Polled rather than `wait -n`, which needs bash 4.3+ (macOS ships 3.2).
