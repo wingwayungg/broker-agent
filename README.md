@@ -93,6 +93,8 @@ Nothing after the first message names a company again. "Compare two stocks" has 
 
 - **Human-in-the-loop buying** Before a buy goes through, the app stops and asks you to confirm — twice. While it waits, the whole process is frozen: the model cannot move on, and it is never allowed to answer the question on its own behalf. Only a clear `y` / `yes` / `confirm` continues; anything else cancels the order. Quantity and buying power are checked, so an unaffordable order is refused.
 
+- **Prompt-injection mitigation.** Web pages the agent reads could contain hidden text that tries to trick it into buying a stock. This cannot go through on its own, without user to manually confirm twice. But it still relies on the user to check every detail carefully, including the stock name, quantity and price on the order ticket, before confirming. A careless user could approve a tricked order, so better verification (for example, an automatic check of the order against what the user asked for) is needed in the future.
+
 - **Three research analysts in parallel.** "Research on a ticket" is a fixed pipeline rather than more agent improvisation: a fundamentals analyst, a technicals analyst and a news/sentiment analyst — each a single narrow language-model call fed its own live data — run concurrently in a thread pool, and a fourth call condenses their notes into exactly three paragraphs. This allows the response to be delivered quickly while ensuring quality and readability.
 
 - **Live data instead of the model's memory.** A language model's knowledge of prices, earnings and news is out of date (for the LLM used in this project, the training data is from 2024). Latest data is obtained from Tavily web search and Yahoo Finance.
