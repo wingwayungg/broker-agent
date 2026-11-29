@@ -2,8 +2,8 @@
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useStore } from "zustand";
-import { createChatStore } from "@/lib/chatStore";
-import type { ThreadView } from "@/lib/types";
+import { createChatStore } from "@/app/_lib/chatStore";
+import type { ThreadView } from "@/app/_lib/types";
 import { useSetChatStore } from "./ChatShell";
 import { WelcomeHero } from "./Heroes";
 import { MessageBubble } from "./MessageBubble";

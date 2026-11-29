@@ -1,4 +1,4 @@
-import { LoadingHero } from "@/components/Heroes";
+import { LoadingHero } from "@/app/_components/Heroes";
 
 // Streamed at once while the thread is read from the API.
 export default function Loading() {

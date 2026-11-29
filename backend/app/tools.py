@@ -291,7 +291,7 @@ def compact_earlier_tool_results(messages: list) -> list:
 # though the system prompt asks for [2]. The line range doesn't refer to
 # anything in search_filings' excerpts, and the frontend would show the
 # raw markers, so they're rewritten to the [n] the Sources list uses.
-# frontend/lib/markdown.ts applies the same rewrite to the reply while it streams.
+# frontend/app/_lib/markdown.ts applies the same rewrite to the reply while it streams.
 _OSS_CITATION = re.compile(r"【(\d+)(?:†[^】]*)?】")
 
 

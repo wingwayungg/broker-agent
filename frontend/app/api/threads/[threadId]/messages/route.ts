@@ -3,10 +3,10 @@
 // counted or refused, so a decision can't be locked out. Every send takes its hit
 // up front and reads the thread alongside; the hit is given back if it was paused.
 
-import { proxy, type ThreadParams } from "@/lib/proxy";
-import { SlidingWindowLimiter } from "@/lib/ratelimit";
-import { API_URL } from "@/lib/server";
-import type { ThreadView } from "@/lib/types";
+import { proxy, type ThreadParams } from "@/app/_lib/proxy";
+import { SlidingWindowLimiter } from "@/app/_lib/ratelimit";
+import { API_URL } from "@/app/_lib/server";
+import type { ThreadView } from "@/app/_lib/types";
 
 const limiter = new SlidingWindowLimiter(7, 60_000);
 

@@ -1,12 +1,12 @@
 import type { Metadata, Viewport } from "next";
 import { IBM_Plex_Sans } from "next/font/google";
-import { APP_TITLE } from "@/lib/title";
+import { APP_TITLE } from "@/app/_lib/title";
 import "./globals.css";
 
 // Self-hosted at build time, so pages make no request to Google.
 const plex = IBM_Plex_Sans({ subsets: ["latin"], weight: ["400", "500", "600"], variable: "--font-sans" });
 
-// Same mark as components/Logo.tsx, with --accent's color written in, since a
+// Same mark as _components/Logo.tsx, with --accent's color written in, since a
 // data: URI has no page CSS.
 const FAVICON_SVG =
     "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='#1e3a64' stroke-width='1.3' stroke-linecap='round'>" +

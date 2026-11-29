@@ -1,6 +1,6 @@
 import { memo } from "react";
-import type { TextItem } from "@/lib/items";
-import { renderMarkdown } from "@/lib/markdown";
+import type { TextItem } from "@/app/_lib/items";
+import { renderMarkdown } from "@/app/_lib/markdown";
 
 const CLASSES = { user: "msg user", assistant: "msg assistant", status: "msg system pending", error: "msg error" };
 

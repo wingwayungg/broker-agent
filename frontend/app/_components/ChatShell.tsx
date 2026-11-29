@@ -2,7 +2,7 @@
 
 import { createContext, useContext, useState } from "react";
 import { useStore } from "zustand";
-import { type ChatState, type ChatStore, IDLE } from "@/lib/chatStore";
+import { type ChatState, type ChatStore, IDLE } from "@/app/_lib/chatStore";
 
 // The mounted <Chat>'s store, lent to the layout's Header and Composer. Null
 // while no Chat is mounted: during the server render, loading.tsx and error.tsx.

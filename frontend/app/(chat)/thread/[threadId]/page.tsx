@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { Chat } from "@/components/Chat";
-import { UUID_RE, getThread } from "@/lib/server";
-import { conversationTitle } from "@/lib/title";
+import { Chat } from "@/app/_components/Chat";
+import { UUID_RE, getThread } from "@/app/_lib/server";
+import { conversationTitle } from "@/app/_lib/title";
 
 type Params = { params: Promise<{ threadId: string }> };
 

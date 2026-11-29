@@ -1,6 +1,6 @@
-import { ChatShellProvider } from "@/components/ChatShell";
-import { Composer } from "@/components/Composer";
-import { Header } from "@/components/Header";
+import { ChatShellProvider } from "@/app/_components/ChatShell";
+import { Composer } from "@/app/_components/Composer";
+import { Header } from "@/app/_components/Header";
 
 // Header and Composer live here rather than in <Chat>, so they are sent before
 // the thread is read and stay mounted from loading.tsx to the page and across

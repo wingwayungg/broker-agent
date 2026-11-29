@@ -1,4 +1,4 @@
-"""The API's request/response models. frontend/lib/types.ts mirrors them.
+"""The API's request/response models. frontend/app/_lib/types.ts mirrors them.
 
 A run is streamed as server-sent events (api/events.py builds them):
 

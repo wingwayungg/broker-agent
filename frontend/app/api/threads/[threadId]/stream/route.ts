@@ -1,4 +1,4 @@
-import { proxy, type ThreadParams } from "@/lib/proxy";
+import { proxy, type ThreadParams } from "@/app/_lib/proxy";
 
 export async function GET(req: Request, { params }: ThreadParams) {
     const { threadId } = await params;

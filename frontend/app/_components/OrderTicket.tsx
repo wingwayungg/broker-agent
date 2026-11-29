@@ -1,5 +1,5 @@
 import { memo } from "react";
-import type { TicketItem } from "@/lib/items";
+import type { TicketItem } from "@/app/_lib/items";
 import { useChat } from "./ChatShell";
 
 const usd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });

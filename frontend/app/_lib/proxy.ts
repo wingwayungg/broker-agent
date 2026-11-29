@@ -3,7 +3,7 @@
 // through as they arrive with no proxy timeout, and a closed tab aborts the
 // upstream request (the run itself carries on; see backend/api/runs.py).
 
-import { API_URL } from "@/lib/server";
+import { API_URL } from "@/app/_lib/server";
 
 // Hop-by-hop, or describing an encoding fetch has already undone.
 const DROPPED_HEADERS = ["host", "connection", "content-length", "content-encoding", "transfer-encoding"];
