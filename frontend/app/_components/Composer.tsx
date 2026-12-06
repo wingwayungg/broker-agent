@@ -4,20 +4,21 @@ import { useEffect, useRef, useState } from "react";
 import { useChat } from "./ChatShell";
 
 export function Composer() {
-    const disabled = useChat((s) => !s.live || s.busy);
+    const unavailable = useChat((s) => !s.live || s.busy);
     const send = useChat((s) => s.send);
     const [text, setText] = useState("");
+    const blank = text.trim() === "";
     const input = useRef<HTMLInputElement>(null);
     // Focus returns after a send this box made, not when a page that re-joined
     // a run becomes idle (that would pop the keyboard on a phone).
     const sent = useRef(false);
 
     useEffect(() => {
-        if (!disabled && sent.current) {
+        if (!unavailable && sent.current) {
             sent.current = false;
             input.current?.focus();
         }
-    }, [disabled]);
+    }, [unavailable]);
 
     return (
         <footer>
@@ -25,10 +26,10 @@ export function Composer() {
                 id="input-card"
                 onSubmit={(e) => {
                     e.preventDefault();
-                    const message = text.trim();
-                    if (!message || disabled) return;
+                    if (blank || unavailable) return;
                     sent.current = true;
                     setText("");
+                    const message = text.trim();
                     send(message);
                 }}
             >
@@ -40,10 +41,10 @@ export function Composer() {
                     autoComplete="off"
                     aria-label="Message"
                     value={text}
-                    disabled={disabled}
+                    disabled={unavailable}
                     onChange={(e) => setText(e.target.value)}
                 />
-                <button id="send" type="submit" disabled={disabled}>
+                <button id="send" type="submit" disabled={blank || unavailable}>
                     Send
                 </button>
             </form>
