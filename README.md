@@ -17,8 +17,10 @@ This is a simple chat website where you can ask questions about a stock portfoli
 
 ## Ask the assistant
 
-<details open>
-<summary><b>Demo conversation 1 (account) — everyday questions</b></summary>
+Three short conversations show what it does. Click one to expand it.
+
+<details>
+<summary><b>Demo conversation 1 (account) — everyday questions</b> · holdings, profit, cash and open orders, all read-only</summary>
 
 > **You —** What am I holding right now?
 >
@@ -41,7 +43,7 @@ Everything above is read-only.
 </details>
 
 <details>
-<summary><b>Demo conversation 2 (trading) — guardrails and human-in-the-loop</b></summary>
+<summary><b>Demo conversation 2 (trading) — guardrails and human-in-the-loop</b> · "Sell all my NVDA" is refused, and a buy needs two confirmations</summary>
 
 > **You —** Sell all my NVDA
 >
@@ -71,12 +73,18 @@ Everything above is read-only.
 >
 > **Assistant —** The order wasn't placed because the required confirmations weren't given, so no shares were bought.
 
-This conversation is all guardrails. The assistant has no way to sell, cancel or modify anything — those tools simply don't exist, so it cannot do them however it is asked. It will not tell you whether to buy or sell; a question like "should I buy TSLA?" is answered with research and a reminder that the decision is yours. A vague instruction ("buy some Apple") gets a question back rather than a guessed quantity, and an order the account can't afford is refused on the spot. Even a valid buy order never goes through on the assistant's say-so: it asks a real person to confirm twice, and anything other than a clear "yes" cancels it.
+This conversation is all guardrails:
+
+- **No sell, cancel or modify.** Those tools simply don't exist, so the assistant cannot do them however it is asked.
+- **No buy/sell advice.** A question like "should I buy TSLA?" is answered with research and a reminder that the decision is yours.
+- **Vague orders get a question back.** "Buy some Apple" asks for a quantity rather than guessing one.
+- **Unaffordable orders are refused on the spot.**
+- **Two human confirmations.** A valid buy never goes through on the assistant's say-so, and anything other than a clear "yes" cancels it.
 
 </details>
 
 <details>
-<summary><b>Demo conversation 3 (research) — thread memory</b></summary>
+<summary><b>Demo conversation 3 (research) — thread memory</b> · follow-ups like "compare them to coin" resolve from earlier turns</summary>
 
 > **You —** hood
 >
