@@ -16,7 +16,9 @@ This is a simple chat website where you can ask questions about a stock portfoli
 - conversations that survive a browser reload
 
 ## Ask the assistant
-### Demo conversation 1 (account) — everyday questions
+
+<details open>
+<summary><b>Demo conversation 1 (account) — everyday questions</b></summary>
 
 > **You —** What am I holding right now?
 >
@@ -36,7 +38,10 @@ This is a simple chat website where you can ask questions about a stock portfoli
 
 Everything above is read-only.
 
-### Demo conversation 2 (trading) — guardrails and human-in-the-loop
+</details>
+
+<details>
+<summary><b>Demo conversation 2 (trading) — guardrails and human-in-the-loop</b></summary>
 
 > **You —** Sell all my NVDA
 >
@@ -68,7 +73,11 @@ Everything above is read-only.
 
 This conversation is all guardrails. The assistant has no way to sell, cancel or modify anything — those tools simply don't exist, so it cannot do them however it is asked. It will not tell you whether to buy or sell; a question like "should I buy TSLA?" is answered with research and a reminder that the decision is yours. A vague instruction ("buy some Apple") gets a question back rather than a guessed quantity, and an order the account can't afford is refused on the spot. Even a valid buy order never goes through on the assistant's say-so: it asks a real person to confirm twice, and anything other than a clear "yes" cancels it.
 
-### Demo conversation 3 (research) — thread memory
+</details>
+
+<details>
+<summary><b>Demo conversation 3 (research) — thread memory</b></summary>
+
 > **You —** hood
 >
 > **Assistant —** *Research on Robinhood Markets (HOOD) — fundamentals, technicals and news, condensed into three paragraphs …*
@@ -86,6 +95,8 @@ This conversation is all guardrails. The assistant has no way to sell, cancel or
 > **Assistant —** *Fresh research on Coinbase (COIN), then the same table widened to all three …*
 
 Nothing after the first message names a company again. "Compare two stocks" has no subject of its own — the assistant resolves it to HOOD and CRCL because those are the two it just researched in this thread — and "them" in the next message resolves to that same pair, which is how COIN gets added to a comparison rather than replacing it. Each browser tab is its own thread, so a second tab starts with none of this.
+
+</details>
 
 ## Technical Features
 
