@@ -5,6 +5,7 @@
 [![LLM by Cerebras](https://img.shields.io/badge/LLM-Cerebras-F15A29)](https://www.cerebras.ai/)
 [![Orchestration: LangGraph](https://img.shields.io/badge/Orchestration-LangGraph-1C3C3C?logo=langgraph&logoColor=white)](https://www.langchain.com/langgraph)
 [![Vector DB: MongoDB Atlas](https://img.shields.io/badge/Vector%20DB-MongoDB%20Atlas-47A248?logo=mongodb&logoColor=white)](https://www.mongodb.com/products/platform/atlas-vector-search)
+[![Embeddings: model2vec potion-retrieval-32M](https://img.shields.io/badge/Embeddings-model2vec%20potion--retrieval--32M-8A2BE2)](https://huggingface.co/minishlab/potion-retrieval-32M)
 
 This is a simple chat website where you can ask questions about a stock portfolio in everyday English — for example "What am I holding right now?" or "Should I buy TSLA?" — and an AI assistant answers by looking up the account and today's market prices. The account behind it is a demo account holding three sample stocks (Apple, Nvidia and Microsoft), so no real money is involved, but the prices are live from [Yahoo Finance](https://finance.yahoo.com/) and the research is built from live web search via [Tavily](https://tavily.com/). This project serves as an exercise to practice building AI agents (powered by [LangGraph](https://www.langchain.com/langgraph) and [Cerebras](https://www.cerebras.ai/)) and connecting them to live data. The features of this project include:
 
@@ -15,10 +16,12 @@ This is a simple chat website where you can ask questions about a stock portfoli
 - follow-up questions ("which of those are in profit?") within the same conversation
 - conversations that survive a browser reload
 
-## Ask the assistant
+## Ask the AI assistant
+
+Three short AI conversations show what it does. Click one to expand it.
 
 <details open>
-<summary><b>Demo conversation 1 (account) — everyday questions</b></summary>
+<summary><b>Demo conversation 1 (account) — everyday questions</b> · holdings, profit, cash and open orders, all read-only</summary>
 
 > **You —** What am I holding right now?
 >
@@ -41,7 +44,7 @@ Everything above is read-only.
 </details>
 
 <details>
-<summary><b>Demo conversation 2 (trading) — guardrails and human-in-the-loop</b></summary>
+<summary><b>Demo conversation 2 (trading) — guardrails and human-in-the-loop</b> · "Sell all my NVDA" is refused, and a buy needs two confirmations</summary>
 
 > **You —** Sell all my NVDA
 >
@@ -71,12 +74,18 @@ Everything above is read-only.
 >
 > **Assistant —** The order wasn't placed because the required confirmations weren't given, so no shares were bought.
 
-This conversation is all guardrails. The assistant has no way to sell, cancel or modify anything — those tools simply don't exist, so it cannot do them however it is asked. It will not tell you whether to buy or sell; a question like "should I buy TSLA?" is answered with research and a reminder that the decision is yours. A vague instruction ("buy some Apple") gets a question back rather than a guessed quantity, and an order the account can't afford is refused on the spot. Even a valid buy order never goes through on the assistant's say-so: it asks a real person to confirm twice, and anything other than a clear "yes" cancels it.
+This conversation is all guardrails:
+
+- **No sell, cancel or modify.** Those tools simply don't exist, so the assistant cannot do them however it is asked.
+- **No buy/sell advice.** A question like "should I buy TSLA?" is answered with research and a reminder that the decision is yours.
+- **Vague orders get a question back.** "Buy some Apple" asks for a quantity rather than guessing one.
+- **Unaffordable orders are refused on the spot.**
+- **Two human confirmations.** A valid buy never goes through on the assistant's say-so, and anything other than a clear "yes" cancels it.
 
 </details>
 
 <details>
-<summary><b>Demo conversation 3 (research) — thread memory</b></summary>
+<summary><b>Demo conversation 3 (research) — thread memory</b> · follow-ups like "compare them to coin" resolve from earlier turns</summary>
 
 > **You —** hood
 >
@@ -100,9 +109,9 @@ Nothing after the first message names a company again. "Compare two stocks" has 
 
 ## Technical Features
 
-- **An agent, not a script.** There is no fixed menu of commands. Thanks to the flexibility of LangGraph: each question goes to the language model together with descriptions of the tools; the model picks one, LangGraph runs it, the result goes back to the model, and it either picks another tool or writes the answer. For example, a question phrased as a trading decision ("should I buy TSLA?") is routed to the research tool.
+- **Agent loop.** Thanks to LangGraph: the LLM reads each question alongside the tool descriptions and picks a tool. LangGraph runs it and returns the result to the model, which either picks another tool or writes the answer. The loop continues until the model has enough to answer. There is no fixed menu of commands. For example, "should I buy TSLA?" is routed to the research tool.
 
-- **Human-in-the-loop buying** Before a buy goes through, the app stops and asks you to confirm — twice. While it waits, the whole process is frozen: the model cannot move on, and it is never allowed to answer the question on its own behalf. Only a clear `y` / `yes` / `confirm` continues; anything else cancels the order. Quantity and buying power are checked, so an unaffordable order is refused.
+- **Human-in-the-loop buying.** Before a buy goes through, the app stops and asks you to confirm — twice. While it waits, the whole process is frozen: the model cannot move on, and it is never allowed to answer the question on its own behalf. Only a clear `y` / `yes` / `confirm` continues; anything else cancels the order. Quantity and buying power are checked, so an unaffordable order is refused.
 
 - **Prompt-injection mitigation.** Web pages the agent reads could contain hidden text that tries to trick it into buying a stock. This cannot go through on its own, without user to manually confirm twice. But it still relies on the user to check every detail carefully, including the stock name, quantity and price on the order ticket, before confirming. A careless user could approve a tricked order, so better verification (for example, an automatic check of the order against what the user asked for) is needed in the future.
 
