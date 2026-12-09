@@ -1,0 +1,7 @@
+{
+	auto_https off
+}
+
+:8080 {
+	redir https://broker-ai-agent-yung.fly.dev{uri} 308
+}
