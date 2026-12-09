@@ -20,4 +20,11 @@ describe("proxy matcher", () => {
             expect(matches(`/api/threads/${id}/messages`)).toBe(true);
         }
     });
+
+    it("guards conversation pages but not the home or login pages", () => {
+        expect(matches(`/thread/${uuid}`)).toBe(true);
+        expect(matches("/")).toBe(false);
+        expect(matches("/login")).toBe(false);
+        expect(matches("/api/auth/signin")).toBe(false);
+    });
 });

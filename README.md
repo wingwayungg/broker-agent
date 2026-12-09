@@ -160,6 +160,9 @@ pnpm -C frontend install                       # Node 24 and pnpm
 # plus MONGODB_URI for 10-K search: a free Atlas M0 cluster in AWS us-east-1 (near Fly's iad), a database user,
 # and Network Access 0.0.0.0/0 (Fly machines have no static IP); set the same URI on Fly with `fly secrets set MONGODB_URI=...`
 # and a 32-character LANGGRAPH_AES_KEY to encrypt saved chats (`fly secrets set LANGGRAPH_AES_KEY=...`; keep a copy, a lost key makes encrypted threads unreadable)
+# Google sign-in (NextAuth v4) reads frontend/.env.local: NEXTAUTH_SECRET (`openssl rand -base64 32`), GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET from a
+# Google Cloud OAuth web client whose redirect URI is <origin>/api/auth/callback/google (http://localhost:3000 and the Fly URL); on Fly set the same
+# three plus NEXTAUTH_URL=<the app's public https origin> (`fly secrets set`; v4 can't derive it behind Fly's proxy)
 # to use Groq instead, uncomment langchain-groq in backend/requirements.in, recompile the locks (see CLAUDE.md), reinstall, comment langchain-openai, and set LLM_PROVIDER=groq and GROQ_API_KEY
 
 make dev                      # API on :8000 and the web app at http://localhost:3000

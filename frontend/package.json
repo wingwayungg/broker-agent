@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "next": "^16.5.1",
+    "next-auth": "^4.24.15",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "zustand": "5.1.0"
