@@ -3,6 +3,12 @@ PY := $(CURDIR)/venv/bin
 
 .PHONY: dev api web test lint build
 
+# Signs who is calling from the web app to the API (backend/api/auth.py). Both run
+# from this make, so a fresh one per run is enough; := so it is generated once.
+ifndef INTERNAL_AUTH_SECRET
+export INTERNAL_AUTH_SECRET := $(shell openssl rand -hex 32)
+endif
+
 # The API on :8000 and the web app on http://localhost:3000, together.
 dev:
 	$(MAKE) -j2 api web

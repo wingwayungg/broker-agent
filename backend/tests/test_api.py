@@ -5,10 +5,12 @@ import asyncio
 import json
 import re
 import threading
+import time
 from contextlib import asynccontextmanager
 from typing import Any
 from unittest.mock import patch
 
+import jwt
 import pytest
 from fastapi.testclient import TestClient
 from langchain_core.language_models.fake_chat_models import GenericFakeChatModel
@@ -18,8 +20,21 @@ from langgraph.checkpoint.memory import InMemorySaver
 
 from api import main
 from api.events import sse
+from api.owners import ThreadOwners
 from api.runs import Run, RunInProgress, RunManager
 from app.agent import build_graph
+from app.config import settings
+
+SECRET = "test-internal-auth-secret-of-32b!"
+GUEST_ID = "6f1c2b8e-5a3d-4c7e-9b0a-1d2e3f4a5b6c"
+GUEST = f"guest:{GUEST_ID}"
+STRANGER = "guest:0b9a8c7d-6e5f-4a3b-8c2d-1e0f9a8b7c6d"
+USER = "user:665f1a2b3c4d5e6f7a8b9c0d"
+
+
+def identity(sub: str, secret: str = SECRET, ttl: int = 60) -> dict[str, str]:
+    token = jwt.encode({"sub": sub, "exp": int(time.time()) + ttl}, secret, algorithm="HS256")
+    return {"X-Auth": token}
 
 
 class ScriptedModel(GenericFakeChatModel):
@@ -79,6 +94,8 @@ def _offline_prices():
 def make_client(monkeypatch):
     clients = []
 
+    monkeypatch.setattr(settings, "internal_auth_secret", SECRET)
+
     def make(*script, gate=None) -> TestClient:
         model = ScriptedModel(messages=iter(script), gate=gate)
 
@@ -86,11 +103,16 @@ def make_client(monkeypatch):
         async def memory_checkpointer():
             yield InMemorySaver()
 
+        @asynccontextmanager
+        async def memory_owners():
+            yield ThreadOwners()
+
         monkeypatch.setattr(main, "mongo_checkpointer", memory_checkpointer)
+        monkeypatch.setattr(main, "thread_owners", memory_owners)
         monkeypatch.setattr(main, "build_graph", lambda saver: build_graph(saver, model=model))
         # Entered, so the lifespan runs and every request shares one event loop:
         # runs are background tasks that outlive the request that started them.
-        client = TestClient(main.app).__enter__()
+        client = TestClient(main.app, headers=identity(GUEST)).__enter__()
         clients.append(client)
         return client
 
@@ -202,6 +224,7 @@ def test_a_running_thread_rejects_a_second_send_and_a_rejoin_gets_the_whole_run(
     client = make_client()
     thread_id = new_thread(client)
     run = Run()
+    client.portal.call(client.app.state.owners.claim, thread_id, GUEST)  # type: ignore[union-attr,attr-defined]
     client.app.state.runs._runs[thread_id] = run  # type: ignore[attr-defined]
 
     assert client.post(f"/api/threads/{thread_id}/messages", json={"text": "hi"}).status_code == 409
@@ -249,3 +272,63 @@ def test_unknown_and_malformed_thread_ids(make_client):
     assert client.post("/api/threads/not-a-uuid/messages", json={"text": "hi"}).status_code == 422
     empty = client.post(f"/api/threads/{new_thread(client)}/messages", json={"text": ""})
     assert empty.status_code == 422
+
+
+def test_every_thread_route_needs_a_valid_identity(make_client):
+    client = make_client()
+    thread_id = "00000000-0000-4000-8000-000000000000"
+    for headers in (
+        {"X-Auth": ""},
+        identity(GUEST, secret="another-secret-that-is-32-bytes!"),
+        identity(GUEST, ttl=-10),
+    ):
+        assert client.post("/api/threads", headers=headers).status_code == 401
+        assert client.get(f"/api/threads/{thread_id}", headers=headers).status_code == 401
+        sent = client.post(
+            f"/api/threads/{thread_id}/messages", json={"text": "hi"}, headers=headers
+        )
+        assert sent.status_code == 401
+    assert client.get("/api/health", headers={"X-Auth": ""}).status_code == 200
+
+
+def test_a_thread_is_invisible_to_anyone_but_its_owner(make_client):
+    client = make_client("Hello.")
+    thread_id = new_thread(client)
+    send(client, thread_id, "hi")
+
+    stranger = identity(STRANGER)
+    assert client.get(f"/api/threads/{thread_id}", headers=stranger).status_code == 404
+    assert client.get(f"/api/threads/{thread_id}/stream", headers=stranger).status_code == 404
+    sent = client.post(f"/api/threads/{thread_id}/messages", json={"text": "x"}, headers=stranger)
+    assert sent.status_code == 404
+    assert client.get(f"/api/threads/{thread_id}").status_code == 200
+
+
+def test_a_thread_from_before_owners_is_not_handed_to_its_first_sender(make_client):
+    client = make_client("Old reply.", "New reply.")
+    thread_id = "11111111-1111-4111-8111-111111111111"
+    graph = client.app.state.runs.graph  # type: ignore[attr-defined]
+    graph.update_state({"configurable": {"thread_id": thread_id}}, {"messages": [("user", "old")]})
+
+    assert client.get(f"/api/threads/{thread_id}").status_code == 404
+    sent = client.post(f"/api/threads/{thread_id}/messages", json={"text": "mine now?"})
+    assert sent.status_code == 404
+
+
+def test_logging_in_moves_the_guests_threads_to_the_user(make_client):
+    client = make_client("Hello.")
+    thread_id = new_thread(client)
+    send(client, thread_id, "hi")
+
+    claimed = client.post("/api/threads/claim", json={"guest_id": GUEST_ID}, headers=identity(USER))
+    assert claimed.json() == {"claimed": 1}
+    assert client.get(f"/api/threads/{thread_id}", headers=identity(USER)).status_code == 200
+    assert client.get(f"/api/threads/{thread_id}").status_code == 404
+
+
+def test_only_a_user_can_claim_threads(make_client):
+    client = make_client()
+    claimed = client.post(
+        "/api/threads/claim", json={"guest_id": GUEST_ID}, headers=identity(STRANGER)
+    )
+    assert claimed.status_code == 403

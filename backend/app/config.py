@@ -30,6 +30,9 @@ class Settings:
     # a checkpoint lives before Atlas deletes it.
     checkpoint_aes_key: str = os.getenv("LANGGRAPH_AES_KEY", "")
     checkpoint_ttl_days: int = int(os.getenv("CHECKPOINT_TTL_DAYS", "30"))
+    # Shared with the Next.js server, which signs who is calling onto each API
+    # request (api/auth.py). scripts/start.sh generates one when it is unset.
+    internal_auth_secret: str = os.getenv("INTERNAL_AUTH_SECRET", "")
 
     broker_host: str = os.getenv("BROKER_HOST", "127.0.0.1")
     broker_port: int = int(os.getenv("BROKER_PORT", "7497"))

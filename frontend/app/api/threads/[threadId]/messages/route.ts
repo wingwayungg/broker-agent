@@ -3,6 +3,7 @@
 // counted or refused, so a decision can't be locked out. Every send takes its hit
 // up front and reads the thread alongside; the hit is given back if it was paused.
 
+import { type AuthHeaders, ensureIdentityHeaders } from "@/app/_lib/identity";
 import { proxy, type ThreadParams } from "@/app/_lib/proxy";
 import { SlidingWindowLimiter } from "@/app/_lib/ratelimit";
 import { API_URL } from "@/app/_lib/server";
@@ -16,9 +17,9 @@ function tooMany(detail: string, retryAfter: number) {
 
 // The thread's pending confirmation, null if none, undefined if it can't be read.
 // Never rejects.
-async function pendingInterrupt(threadId: string, signal?: AbortSignal) {
+async function pendingInterrupt(threadId: string, auth: AuthHeaders, signal?: AbortSignal) {
     try {
-        const res = await fetch(`${API_URL}/api/threads/${threadId}`, { signal });
+        const res = await fetch(`${API_URL}/api/threads/${threadId}`, { headers: auth, signal });
         if (res.ok) return ((await res.json()) as ThreadView).interrupt;
     } catch {
         // Unreadable, like a non-OK response.
@@ -28,6 +29,7 @@ async function pendingInterrupt(threadId: string, signal?: AbortSignal) {
 
 export async function POST(req: Request, { params }: ThreadParams) {
     const threadId = encodeURIComponent((await params).threadId);
+    const auth = await ensureIdentityHeaders();
 
     // Fly's proxy sets Fly-Client-IP itself, so a client can't forge it.
     const client = req.headers.get("fly-client-ip") ?? "unknown";
@@ -36,7 +38,7 @@ export async function POST(req: Request, { params }: ThreadParams) {
         if (counted) limiter.refund(client);
         counted = false;
     };
-    const pending = pendingInterrupt(threadId, req.signal);
+    const pending = pendingInterrupt(threadId, auth, req.signal);
     const retryAfter = limiter.retryAfter(client);
     if (retryAfter) {
         // Only a client already over the limit waits to learn if this is a decision.
@@ -49,7 +51,7 @@ export async function POST(req: Request, { params }: ThreadParams) {
         });
     }
 
-    const res = await proxy(req, `/threads/${threadId}/messages`);
+    const res = await proxy(req, `/threads/${threadId}/messages`, auth);
     // A send the API rejects (409, 422) or can't reach spends nothing.
     if (!res.ok || !res.body) refund();
     return res;

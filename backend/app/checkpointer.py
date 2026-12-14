@@ -4,8 +4,8 @@
 Each thread's checkpoints live in the same Atlas cluster as the 10-K index
 (collections `checkpoints` / `checkpoint_writes`, separate from RAG's `chunks` /
 `companies`), so a conversation survives the Fly machine restarting or spinning
-down. The checkpoints are the thread: there is no separate thread record, so any
-id with a checkpoint can be read back after a restart.
+down. Who may read a thread is recorded separately (api/owners.py); the
+checkpoints carry no owner.
 
 The built-in `{"backend": "mongo"}` option of langgraph.json isn't used: it talks
 to a gRPC checkpointer service that `langgraph dev` doesn't run.

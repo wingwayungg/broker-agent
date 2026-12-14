@@ -172,6 +172,8 @@ pydantic==2.14.4
     #   openai
 pydantic-core==2.50.5
     # via pydantic
+pyjwt==2.15.1
+    # via -r requirements.in
 pymongo==4.20.2
     # via
     #   -r requirements.in

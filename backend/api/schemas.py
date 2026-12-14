@@ -19,6 +19,14 @@ class NewThread(BaseModel):
     thread_id: UUID
 
 
+class ClaimThreads(BaseModel):
+    guest_id: UUID
+
+
+class ClaimedThreads(BaseModel):
+    claimed: int
+
+
 class MessageView(BaseModel):
     role: Literal["user", "assistant"]
     content: str

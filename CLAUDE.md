@@ -30,14 +30,20 @@ browser  --/api/*-->  Next.js route handlers (frontend/app/api/threads/)  --HTTP
 
 The browser only ever talks to same-origin `/api/*`. The FastAPI app listens on localhost and is never exposed. Server components also call it directly (`frontend/app/_lib/server.ts`) to render a thread.
 
+### Identity and thread ownership
+
+Every call from Next to FastAPI carries `X-Auth`, a 60-second HS256 JWT signed with `INTERNAL_AUTH_SECRET` (`frontend/app/_lib/identity.ts` signs, `backend/api/auth.py` verifies). Its `sub` is `guest:<uuid>` for a browser without an account, from an HttpOnly `guest_id` cookie the route handlers mint, or `user:<id>` once logged in. The proxy overwrites any `X-Auth` the browser sends. Both servers start from the same `make dev` or `scripts/start.sh`, which generate the secret when it is unset, so it needs no Fly secret.
+
+Each thread has an owner record (`backend/api/owners.py`, Atlas `threads`, TTL on `used_at` like the checkpoints) written by its first message. Every thread route answers 404 to anyone but the owner, so the page redirects to `/`, and a thread with checkpoints but no owner (from before owners) is never handed to its first sender. `POST /api/threads/claim` moves a guest's threads to the user who logs in; only the Next server calls it, and `frontend/proxy.ts` 404s it from the browser like any non-UUID id.
+
 ### The four thread routes
 
 | Route | Purpose |
 | --- | --- |
-| `POST /api/threads` | mints a uuid; no record is created, the first run writes the first checkpoint |
-| `GET /api/threads/{id}` | `ThreadView`: messages, pending interrupt, `active_run`; 404 with no checkpoint and no run |
-| `POST /api/threads/{id}/messages` | starts a run and streams it as SSE; 409 if one is running |
-| `GET /api/threads/{id}/stream` | re-join a running run; 204 if none |
+| `POST /api/threads` | mints a uuid; nothing is stored until the first message |
+| `GET /api/threads/{id}` | `ThreadView`: messages, pending interrupt, `active_run`; 404 unless the caller owns it |
+| `POST /api/threads/{id}/messages` | records the caller as owner on the first message, starts a run and streams it as SSE; 404 if another owns it, 409 if one is running |
+| `GET /api/threads/{id}/stream` | re-join a running run; 204 if none, 404 unless the caller owns it |
 
 The proxy forwards exactly these and 404s everything else under `/api`. Ids are UUIDs: FastAPI 422s malformed ones, and the proxy (`frontend/proxy.ts`) 404s them first as a security check (`..` would otherwise escape the thread routes).
 

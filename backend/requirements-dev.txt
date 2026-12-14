@@ -541,6 +541,8 @@ pygments==2.21.0
     #   pytest
 pyjwt==2.15.1
     # via
+    #   -c requirements.txt
+    #   -r requirements.in
     #   langgraph-api
     #   mcp
 pymongo==4.20.2

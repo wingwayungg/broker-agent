@@ -10,6 +10,10 @@ cd "$(dirname "$0")/.."
 trap 'exit 143' TERM INT
 trap 'kill $(jobs -p) 2>/dev/null || true' EXIT
 
+# Signs who is calling from Next.js to the API (backend/api/auth.py). Both run
+# here and the tokens live a minute, so one generated per boot needs no Fly secret.
+export INTERNAL_AUTH_SECRET="${INTERNAL_AUTH_SECRET:-$(python -c 'import secrets; print(secrets.token_hex(32))')}"
+
 (cd backend && exec uvicorn api.main:app --host 127.0.0.1 --port 8000) &
 api=$!
 

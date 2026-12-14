@@ -3,15 +3,19 @@
 // through as they arrive with no proxy timeout, and a closed tab aborts the
 // upstream request (the run itself carries on; see backend/api/runs.py).
 
+import { type AuthHeaders, ensureIdentityHeaders } from "@/app/_lib/identity";
 import { API_URL } from "@/app/_lib/server";
 
 // Hop-by-hop, or describing an encoding fetch has already undone.
 const DROPPED_HEADERS = ["host", "connection", "content-length", "content-encoding", "transfer-encoding"];
 
-// `path` is the API path below /api, e.g. `/threads/{id}/stream`.
-export async function proxy(req: Request, path: string) {
+// `path` is the API path below /api, e.g. `/threads/{id}/stream`. Pass `auth`
+// when the handler has already made one for this request.
+export async function proxy(req: Request, path: string, auth?: AuthHeaders) {
     const headers = new Headers(req.headers);
     for (const name of DROPPED_HEADERS) headers.delete(name);
+    // Only ours: one sent by the browser would be a forgery.
+    headers.set("X-Auth", (auth ?? (await ensureIdentityHeaders()))["X-Auth"]);
     let upstream: Response;
     try {
         upstream = await fetch(`${API_URL}/api${path}${new URL(req.url).search}`, {
