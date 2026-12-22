@@ -7,6 +7,10 @@
 [![Vector DB: MongoDB Atlas](https://img.shields.io/badge/Vector%20DB-MongoDB%20Atlas-47A248?logo=mongodb&logoColor=white)](https://www.mongodb.com/products/platform/atlas-vector-search)
 [![Embeddings: model2vec potion-retrieval-32M](https://img.shields.io/badge/Embeddings-model2vec%20potion--retrieval--32M-8A2BE2)](https://huggingface.co/minishlab/potion-retrieval-32M)
 
+**[Live demo](https://broker-ai-agent-yung.fly.dev/)**
+
+[![Broker Portfolio Agent showing demo account positions](docs/screenshot.jpg)](https://broker-ai-agent-yung.fly.dev/)
+
 This is a simple chat website where you can ask questions about a stock portfolio in everyday English — for example "What am I holding right now?" or "Should I buy TSLA?" — and an AI assistant answers by looking up the account and today's market prices. The account behind it is a demo account holding three sample stocks (Apple, Nvidia and Microsoft), so no real money is involved, but the prices are live from [Yahoo Finance](https://finance.yahoo.com/) and the research is built from live web search via [Tavily](https://tavily.com/). This project serves as an exercise to practice building AI agents (powered by [LangGraph](https://www.langchain.com/langgraph) and [Cerebras](https://www.cerebras.ai/)) and connecting them to live data. The features of this project include:
 
 - viewing holdings, cash and buying power, open orders and recent trades
