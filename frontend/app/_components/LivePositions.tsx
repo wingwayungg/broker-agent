@@ -1,11 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { COLUMNS, positionCells, statusLine } from "@/app/_lib/positions";
+import { COLUMNS, nextTicks, positionCells, statusLine, type Ticks } from "@/app/_lib/positions";
 import type { LivePositionsData } from "@/app/_lib/types";
 
 export function LivePositions() {
-    const [data, setData] = useState<LivePositionsData | null>(null);
+    const [live, setLive] = useState<{ data: LivePositionsData; ticks: Ticks } | null>(null);
     const [failed, setFailed] = useState(false);
 
     useEffect(() => {
@@ -18,7 +18,8 @@ export function LivePositions() {
                 try {
                     const res = await fetch("/api/positions", { signal: controller.signal, cache: "no-store" });
                     if (!res.ok) throw new Error(`GET /api/positions ${res.status}`);
-                    setData(await res.json());
+                    const data: LivePositionsData = await res.json();
+                    setLive((prev) => ({ data, ticks: nextTicks(prev?.ticks ?? {}, data.positions) }));
                     setFailed(false);
                 } catch {
                     if (controller.signal.aborted) return;
@@ -34,10 +35,12 @@ export function LivePositions() {
         };
     }, []);
 
-    if (!data) return <p className="live-status">{failed ? "Live positions are unavailable." : "Loading live positions…"}</p>;
+    if (!live) return <p className="live-status">{failed ? "Live positions are unavailable." : "Loading live positions…"}</p>;
+    const { data, ticks } = live;
+    const stale = failed || data.stale;
     return (
         <>
-            <div className="table-wrap">
+            <div className={stale ? "table-wrap stale" : "table-wrap"}>
                 <table>
                     <thead>
                         <tr>
@@ -53,18 +56,29 @@ export function LivePositions() {
                             const { cells, sign } = positionCells(p);
                             return (
                                 <tr key={p.symbol}>
-                                    {cells.map((cell, i) => (
-                                        <td key={i} className={COLUMNS[i] === "P&L %" ? sign : undefined} style={{ textAlign: i ? "right" : "left" }}>
-                                            {cell}
-                                        </td>
-                                    ))}
+                                    {cells.map((cell, i) => {
+                                        const move = COLUMNS[i] === "Current Price" ? ticks[p.symbol]?.move : undefined;
+                                        return (
+                                            <td key={i} style={{ textAlign: i ? "right" : "left" }}>
+                                                {move && (
+                                                    <span className={move === "up" ? "tick gain" : "tick loss"} role="img" aria-label={move}>
+                                                        {move === "up" ? "▲" : "▼"}
+                                                    </span>
+                                                )}
+                                                {COLUMNS[i] === "P&L %" && sign ? <span className={`pill ${sign}`}>{cell}</span> : cell}
+                                            </td>
+                                        );
+                                    })}
                                 </tr>
                             );
                         })}
                     </tbody>
                 </table>
             </div>
-            <p className="live-status">{statusLine(data, failed)}</p>
+            <p className="live-status">
+                <span className={stale ? "live-dot stale" : "live-dot"} aria-hidden="true" />
+                {statusLine(data, failed)}
+            </p>
         </>
     );
 }
