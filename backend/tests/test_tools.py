@@ -55,9 +55,10 @@ def test_get_open_orders_lists_tsla_order():
     assert "Submitted" in result
 
 
-def test_get_recent_fills_lists_nvda_fill():
+def test_get_recent_fills_matches_kdb_trade_quality_orders():
     result = get_recent_fills.invoke({})
-    assert "NVDA" in result
+    for order in ("BUY 150.0 AAPL", "BUY 60.0 MSFT", "BUY 40.0 NVDA"):
+        assert order in result
 
 
 def test_get_bracket_order_status_returns_symbol():

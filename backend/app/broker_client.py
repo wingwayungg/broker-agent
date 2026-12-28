@@ -13,7 +13,6 @@ wrappers, translating its raw responses into the Pydantic models below.
 """
 
 from concurrent.futures import ThreadPoolExecutor
-from datetime import UTC, datetime
 
 from app.config import settings
 from app.market_data import fetch_current_price
@@ -81,14 +80,17 @@ class BrokerClient:
 
     def get_recent_fills(self) -> list[Fill]:
         if settings.use_mock_broker:
+            # The simulated orders in wingwayungg/kdb-trade-quality: bought at
+            # 12:30 New York on 2026-12-23. Its tick data is not in Git, so the
+            # prices here are the mock positions' average costs, not its fills.
+            arrival = "2026-12-23T17:30:00+00:00"
             return [
-                Fill(
-                    symbol="NVDA",
-                    action="BUY",
-                    quantity=40,
-                    price=118.50,
-                    timestamp=datetime.now(UTC).isoformat(),
-                ),
+                Fill(symbol=symbol, action="BUY", quantity=quantity, price=price, timestamp=arrival)
+                for symbol, quantity, price in (
+                    ("AAPL", 150, 187.32),
+                    ("MSFT", 60, 402.10),
+                    ("NVDA", 40, 118.50),
+                )
             ]
         raise NotImplementedError("Wire up a live broker connection here")
 
