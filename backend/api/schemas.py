@@ -4,6 +4,7 @@ A run is streamed as server-sent events (api/events.py builds them):
 
     token      {"id", "text"}   a delta of the agent's reply; a new id starts a new message
     status     {"label"}        the agent called a tool, e.g. "Researching NVDA"
+    live_positions {}           the reply gets the live positions table
     interrupt  {...}            buy_stock's confirmation payload, as the tool built it
     done       {}               the run finished and its final checkpoint is saved
     error      {"message"}      the run failed
@@ -22,6 +23,7 @@ class NewThread(BaseModel):
 class MessageView(BaseModel):
     role: Literal["user", "assistant"]
     content: str
+    live_positions: bool = False
 
 
 class ThreadView(BaseModel):

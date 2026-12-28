@@ -9,6 +9,7 @@ from contextlib import asynccontextmanager
 from typing import Any
 from unittest.mock import patch
 
+import httpx
 import pytest
 from fastapi.testclient import TestClient
 from langchain_core.language_models.fake_chat_models import GenericFakeChatModel
@@ -128,8 +129,8 @@ def test_a_reply_streams_as_tokens_and_is_saved_to_the_thread(make_client):
 
     view = client.get(f"/api/threads/{thread_id}").json()
     assert view["messages"] == [
-        {"role": "user", "content": "What do I hold?"},
-        {"role": "assistant", "content": "You hold three stocks."},
+        {"role": "user", "content": "What do I hold?", "live_positions": False},
+        {"role": "assistant", "content": "You hold three stocks.", "live_positions": False},
     ]
     assert view["interrupt"] is None
     assert view["active_run"] is False
@@ -249,3 +250,28 @@ def test_unknown_and_malformed_thread_ids(make_client):
     assert client.post("/api/threads/not-a-uuid/messages", json={"text": "hi"}).status_code == 422
     empty = client.post(f"/api/threads/{new_thread(client)}/messages", json={"text": ""})
     assert empty.status_code == 422
+
+
+@pytest.mark.parametrize("live", [True, False])
+def test_a_reply_about_replayed_positions_is_flagged_for_the_live_table(make_client, live):
+    body = {
+        "synthetic_ticks": False,
+        "positions": [{"symbol": "AAPL", "quantity": 1, "avg_cost": 1.0, "price": None}],
+    }
+    response = httpx.Response(200 if live else 503, json=body, request=httpx.Request("GET", "u"))
+    with (
+        patch("app.tools.settings.trade_quality_url", "http://test"),
+        patch("app.tools.httpx.get", return_value=response),
+    ):
+        client = make_client(tool_call("get_positions"), "Here they are.")
+        thread_id = new_thread(client)
+        events = send(client, thread_id, "Show my positions")
+
+    assert ("live_positions", {}) in events if live else "live_positions" not in dict(events)
+    view = client.get(f"/api/threads/{thread_id}").json()
+    assert view["messages"][-1]["live_positions"] is live
+
+
+def test_live_positions_without_a_trade_quality_api(make_client):
+    with patch("api.main.settings.trade_quality_url", ""):
+        assert make_client().get("/api/positions").status_code == 404

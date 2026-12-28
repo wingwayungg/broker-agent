@@ -44,6 +44,7 @@ async function streamRun(body: ReadableStream<Uint8Array>, statusKey: number, di
     let text = "";
     let interrupted = false;
     let failed = false;
+    let live = false;
     for await (const event of readEvents(body)) {
         switch (event.type) {
             case "token":
@@ -55,12 +56,18 @@ async function streamRun(body: ReadableStream<Uint8Array>, statusKey: number, di
                 }
                 text += event.text;
                 if (replyKey === null) {
-                    const item = textItem("assistant", text);
+                    const item = { ...textItem("assistant", text), live };
                     replyKey = item.key;
                     dispatch({ type: "replace", key: statusKey, item });
                 } else {
                     dispatch({ type: "text", key: replyKey, text });
                 }
+                break;
+            case "live_positions":
+                // Usually before the reply's first token; after it if the agent
+                // said something before calling the tool.
+                live = true;
+                if (replyKey !== null) dispatch({ type: "live", key: replyKey });
                 break;
             case "status":
                 if (replyKey === null) dispatch({ type: "text", key: statusKey, text: event.label });

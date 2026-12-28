@@ -309,6 +309,11 @@ main {
 .table-wrap .gain { color: var(--gain); }
 .table-wrap .loss { color: var(--loss); }
 
+.live-status {
+  color: var(--muted-fg);
+  font-size: 13px;
+}
+
 .system {
   align-self: center;
   color: var(--muted-fg);
