@@ -9,7 +9,14 @@ from unittest.mock import patch
 import numpy as np
 import pytest
 
+from app.config import settings
 from app.sec_filings import FilingRef, Section
+
+
+@pytest.fixture(autouse=True)
+def _no_trade_quality_api(monkeypatch):
+    """A .env with TRADE_QUALITY_URL must not send tests to a running local API."""
+    monkeypatch.setattr(settings, "trade_quality_url", "")
 
 
 class HashEmbedder:

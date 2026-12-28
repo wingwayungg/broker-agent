@@ -12,16 +12,20 @@ dependency on these routes, before connecting a real broker.
 
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from typing import Any
 from uuid import UUID, uuid4
 
+import httpx
 from fastapi import FastAPI, HTTPException, Request, Response
 from fastapi.responses import StreamingResponse
 from langchain_core.messages import AIMessage, HumanMessage
 
+from api.events import is_live_positions
 from api.runs import RunInProgress, RunManager, thread_config
 from api.schemas import MessageView, NewThread, SendMessage, ThreadView
 from app.agent import build_graph
 from app.checkpointer import mongo_checkpointer
+from app.config import settings
 
 
 @asynccontextmanager
@@ -59,6 +63,23 @@ async def health() -> dict[str, str]:
     return {"status": "ok"}
 
 
+@app.get(
+    "/api/positions",
+    responses={404: {"description": "No trade-quality API"}, 502: {"description": "No replay"}},
+)
+async def live_positions() -> dict[str, Any]:
+    """kdb-trade-quality's /positions, for the live table to poll."""
+    if not settings.trade_quality_url:
+        raise HTTPException(404, "Live positions are not configured")
+    try:
+        async with httpx.AsyncClient(timeout=2) as client:
+            response = await client.get(f"{settings.trade_quality_url}/positions")
+        response.raise_for_status()
+    except httpx.HTTPError:
+        raise HTTPException(502, "Live positions are unavailable") from None
+    return response.json()
+
+
 @app.post("/api/threads", status_code=201)
 async def create_thread() -> NewThread:
     return NewThread(thread_id=uuid4())
@@ -76,13 +97,17 @@ async def read_thread(thread_id: UUID, request: Request) -> ThreadView:
         raise HTTPException(404, "No such thread")
 
     messages = []
+    live = False  # the next reply gets the live positions table
     for m in state.values.get("messages", []):
+        live = live or is_live_positions(m)
         if not isinstance(m.content, str):
             continue
         if isinstance(m, HumanMessage):
             messages.append(MessageView(role="user", content=m.content))
+            live = False
         elif isinstance(m, AIMessage) and m.content:
-            messages.append(MessageView(role="assistant", content=m.content))
+            messages.append(MessageView(role="assistant", content=m.content, live_positions=live))
+            live = False
     interrupt = state.interrupts[0].value if state.interrupts else None
     return ThreadView(
         thread_id=thread_id, messages=messages, interrupt=interrupt, active_run=active

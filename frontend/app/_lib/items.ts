@@ -7,6 +7,8 @@ export interface TextItem {
     key: number;
     kind: "user" | "assistant" | "status" | "error";
     text: string;
+    // The live positions table belongs under this reply.
+    live?: boolean;
 }
 
 export interface TicketItem {
@@ -21,6 +23,7 @@ export type Item = TextItem | TicketItem;
 export type Action =
     | { type: "append"; item: Item }
     | { type: "text"; key: number; text: string }
+    | { type: "live"; key: number }
     | { type: "replace"; key: number; item: Item | null }
     | { type: "answer"; key: number }
     | { type: "load"; items: Item[] };
@@ -39,6 +42,8 @@ export function reducer(items: Item[], action: Action): Item[] {
             return [...items, action.item];
         case "text":
             return items.map((it) => (it.key === action.key && it.kind !== "ticket" ? { ...it, text: action.text } : it));
+        case "live":
+            return items.map((it) => (it.key === action.key && it.kind !== "ticket" ? { ...it, live: true } : it));
         case "replace":
             return items.flatMap((it) => (it.key !== action.key ? [it] : action.item ? [action.item] : []));
         case "answer":
@@ -49,7 +54,7 @@ export function reducer(items: Item[], action: Action): Item[] {
 }
 
 export function threadItems(thread: Pick<ThreadView, "messages" | "interrupt">) {
-    const items: Item[] = thread.messages.map((m) => textItem(m.role, m.content));
+    const items: Item[] = thread.messages.map((m) => ({ ...textItem(m.role, m.content), live: m.live_positions }));
     if (thread.interrupt) items.push(ticketItem(thread.interrupt));
     return items;
 }

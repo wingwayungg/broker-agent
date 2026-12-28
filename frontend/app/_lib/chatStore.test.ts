@@ -57,4 +57,13 @@ describe("chat store", () => {
         expect(store.getState().items.find((it) => it.key === ticket.key)).toMatchObject({ answered: true });
         expect(vi.mocked(postMessage).mock.calls.map((c) => c[1])).toEqual(["buy 1 NVDA", "no"]);
     });
+
+    it("marks the reply that gets the live positions table", async () => {
+        vi.mocked(postMessage).mockResolvedValueOnce(sse([["live_positions", {}], ["token", { id: "m1", text: "Updating below." }], ["done", {}]]));
+        const store = createChatStore(THREAD);
+
+        store.getState().send("positions?");
+        await vi.waitFor(() => expect(store.getState().busy).toBe(false));
+        expect(store.getState().items.at(-1)).toMatchObject({ text: "Updating below.", live: true });
+    });
 });

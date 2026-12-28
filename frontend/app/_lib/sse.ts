@@ -19,6 +19,8 @@ function toRunEvent(raw: string): RunEvent | null {
             return { type: "token", id: data.id, text: data.text };
         case "status":
             return { type: "status", label: data.label };
+        case "live_positions":
+            return { type: "live_positions" };
         case "interrupt":
             return { type: "interrupt", value: data as InterruptValue };
         case "done":
