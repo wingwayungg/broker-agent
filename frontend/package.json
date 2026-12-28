@@ -30,6 +30,9 @@
     "vitest": "^5.1.2"
   },
   "pnpm": {
+    "overrides": {
+      "vite": "8.4.6"
+    },
     "onlyBuiltDependencies": [
       "sharp"
     ]
