@@ -7,6 +7,7 @@ point of the contract.
 
 from unittest.mock import patch
 
+import httpx
 import pytest
 from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
 from langgraph.checkpoint.memory import MemorySaver
@@ -20,6 +21,7 @@ from app.tools import (
     compact_earlier_tool_results,
     get_account_summary,
     get_bracket_order_status,
+    get_execution_quality,
     get_open_orders,
     get_positions,
     get_recent_fills,
@@ -55,10 +57,78 @@ def test_get_open_orders_lists_tsla_order():
     assert "Submitted" in result
 
 
-def test_get_recent_fills_matches_kdb_trade_quality_orders():
+def test_get_recent_fills_lists_the_three_orders():
     result = get_recent_fills.invoke({})
-    for order in ("BUY 150.0 AAPL", "BUY 60.0 MSFT", "BUY 40.0 NVDA"):
-        assert order in result
+    assert "BUY 150.0 AAPL @ $341.74" in result
+    assert "BUY 60.0 MSFT @ $457.49" in result
+    assert "BUY 40.0 NVDA @ $136.72" in result
+
+
+def _executions(*symbols):
+    def result(strategy, slippage):
+        return {
+            "strategy": strategy,
+            "filled": 40,
+            "avg_price": 136.715,
+            "slippage_bps": slippage,
+            "vwap_bps": None if strategy == "immediate" else -1.66,
+            "cost": 5.2,
+        }
+
+    return {
+        "synthetic_ticks": False,
+        "orders": [
+            {
+                "symbol": symbol,
+                "side": "buy",
+                "qty": 40,
+                "arrival": "2026-12-23T17:30:00Z",
+                "results": [result("immediate", 0.37), result("TWAP", 9.52)],
+                "note": None,
+            }
+            for symbol in symbols
+        ],
+        "summary": [
+            {
+                "strategy": "TWAP",
+                "orders": len(symbols),
+                "vwap_orders": len(symbols),
+                "slippage_bps": 3.1,
+                "vwap_bps": 0.4,
+                "cost": 23.83,
+            }
+        ],
+    }
+
+
+def _api_returns(body):
+    request = httpx.Request("GET", "http://test/executions")
+    response = httpx.Response(200, json=body, request=request)
+    return patch("app.tools.httpx.get", return_value=response)
+
+
+def test_execution_quality_for_one_symbol_shows_only_twap():
+    with _api_returns(_executions("NVDA")) as get:
+        result = get_execution_quality.invoke({"symbol": " nvda "})
+    assert get.call_args.kwargs["params"] == {"symbol": "NVDA"}
+    assert "SIMULATED" in result
+    assert "slippage +9.52 bps, VWAP -1.66 bps" in result
+    assert "+0.37" not in result
+    assert "Total" not in result
+
+
+def test_execution_quality_for_all_orders_adds_the_api_total():
+    with _api_returns(_executions("AAPL", "NVDA")) as get:
+        result = get_execution_quality.invoke({})
+    assert get.call_args.kwargs["params"] == {}
+    assert "Total: slippage +3.10 bps over 2 orders" in result
+    assert "cost $ +23.83" in result
+
+
+def test_execution_quality_reports_an_unreachable_api():
+    with patch("app.tools.httpx.get", side_effect=httpx.ConnectError("refused")):
+        result = get_execution_quality.invoke({})
+    assert "unavailable" in result
 
 
 def test_get_bracket_order_status_returns_symbol():

@@ -40,9 +40,9 @@ class BrokerClient:
     def get_positions(self) -> list[Position]:
         if settings.use_mock_broker:
             holdings = [
-                ("AAPL", 150, 187.32),
-                ("NVDA", 40, 118.50),
-                ("MSFT", 60, 402.10),
+                ("AAPL", 150, 341.741),
+                ("NVDA", 40, 136.715),
+                ("MSFT", 60, 457.488),
             ]
             with ThreadPoolExecutor(max_workers=len(holdings)) as pool:
                 prices = pool.map(_live_or_fallback_price, [symbol for symbol, _, _ in holdings])
@@ -80,16 +80,20 @@ class BrokerClient:
 
     def get_recent_fills(self) -> list[Fill]:
         if settings.use_mock_broker:
-            # The simulated orders in wingwayungg/kdb-trade-quality: bought at
-            # 12:30 New York on 2026-12-23. Its tick data is not in Git, so the
-            # prices here are the mock positions' average costs, not its fills.
-            arrival = "2026-12-23T17:30:00+00:00"
+            # The TWAP orders that kdb-trade-quality simulates (its orders.json),
+            # at their average fill prices.
             return [
-                Fill(symbol=symbol, action="BUY", quantity=quantity, price=price, timestamp=arrival)
+                Fill(
+                    symbol=symbol,
+                    action="BUY",
+                    quantity=quantity,
+                    price=price,
+                    timestamp="2026-12-23T17:30:00+00:00",
+                )
                 for symbol, quantity, price in (
-                    ("AAPL", 150, 187.32),
-                    ("MSFT", 60, 402.10),
-                    ("NVDA", 40, 118.50),
+                    ("AAPL", 150, 341.741),
+                    ("MSFT", 60, 457.488),
+                    ("NVDA", 40, 136.715),
                 )
             ]
         raise NotImplementedError("Wire up a live broker connection here")

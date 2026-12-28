@@ -54,6 +54,7 @@ httptools==0.9.0
     # via uvicorn
 httpx==0.29.0
     # via
+    #   -r requirements.in
     #   langchain-core
     #   langgraph-sdk
 httpx2==2.18.1

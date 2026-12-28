@@ -35,6 +35,10 @@ class Settings:
     broker_port: int = int(os.getenv("BROKER_PORT", "7497"))
     broker_client_id: int = int(os.getenv("BROKER_CLIENT_ID", "1"))
 
+    # Base URL of the local kdb-trade-quality API. Unset = no execution-quality
+    # tool: that API runs only on the developer's machine, not beside the deploy.
+    trade_quality_url: str = os.getenv("TRADE_QUALITY_URL", "")
+
     use_mock_broker: bool = os.getenv("USE_MOCK_BROKER", "true").lower() == "true"
 
 

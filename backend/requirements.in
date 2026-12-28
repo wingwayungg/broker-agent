@@ -16,6 +16,8 @@ langchain-openai~=1.7  # Cerebras, via its OpenAI-compatible endpoint
 pydantic~=2.14
 python-dotenv~=1.2
 requests~=2.34
+# The kdb-trade-quality API (get_execution_quality)
+httpx~=0.29
 # Local static embeddings for 10-K search (app/rag.py). numpy-only at
 # inference, ~30MB model; no torch.
 model2vec~=0.10.0
