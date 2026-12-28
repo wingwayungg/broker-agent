@@ -1,0 +1,34 @@
+// How the live positions table reads; LivePositions.tsx only polls and draws.
+
+import type { LivePosition, LivePositionsData } from "./types";
+
+const money = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
+const percent = new Intl.NumberFormat("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2, signDisplay: "exceptZero" });
+const newYork = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" });
+
+export const COLUMNS = ["Symbol", "Quantity", "Avg Cost", "Current Price", "P&L %", "Market Value"];
+
+export function positionCells(p: LivePosition) {
+    const pct = p.unrealized_pnl_pct;
+    return {
+        cells: [
+            p.symbol,
+            String(p.quantity),
+            money.format(p.avg_cost),
+            p.price === null ? "—" : money.format(p.price),
+            pct === null ? "—" : `${percent.format(pct)}%`,
+            p.market_value === null ? "—" : money.format(p.market_value),
+        ],
+        // For the P&L cell, by the figure as shown: -0.001% reads 0.00%.
+        sign: pct === null || Math.abs(pct) < 0.005 ? undefined : pct > 0 ? "gain" : "loss",
+    };
+}
+
+// `failed`: the last poll got nothing, so `data` is from an earlier one.
+export function statusLine(data: LivePositionsData, failed: boolean) {
+    const parts = ["Simulated positions"];
+    if (data.synthetic_ticks) parts.push("made-up prices");
+    if (data.as_of) parts.push(`replay ${newYork.format(new Date(data.as_of))} New York`);
+    if (failed || data.stale) parts.push("stale: not updating");
+    return parts.join(" · ");
+}

@@ -39,11 +39,11 @@ The browser only ever talks to same-origin `/api/*`. The FastAPI app listens on 
 | `POST /api/threads/{id}/messages` | starts a run and streams it as SSE; 409 if one is running |
 | `GET /api/threads/{id}/stream` | re-join a running run; 204 if none |
 
-The proxy forwards exactly these and 404s everything else under `/api`. Ids are UUIDs: FastAPI 422s malformed ones, and the proxy (`frontend/proxy.ts`) 404s them first as a security check (`..` would otherwise escape the thread routes).
+`GET /api/positions` is the one other route: it passes through kdb-trade-quality's `/positions` for the live table, which polls it every second (404 without `TRADE_QUALITY_URL`, 502 with no replay). The proxy forwards exactly these and 404s everything else under `/api`. Ids are UUIDs: FastAPI 422s malformed ones, and the proxy (`frontend/proxy.ts`) 404s them first as a security check (`..` would otherwise escape the thread routes).
 
 ### SSE events
 
-`token {id, text}`, `status {label}`, `interrupt` (payload as-is), `done`, `error`. Schema in `backend/api/schemas.py`, emitted by `backend/api/events.py`, parsed by `frontend/app/_lib/sse.ts` and played by `chatStore.ts`. A new `token` id means the agent replied again after a tool call, so the frontend restarts the text in the same bubble. Every run keeps its full event log, and a re-join replays from event 0, so a page reloaded mid-run gets the whole reply.
+`token {id, text}`, `status {label}`, `live_positions {}`, `interrupt` (payload as-is), `done`, `error`. Schema in `backend/api/schemas.py`, emitted by `backend/api/events.py`, parsed by `frontend/app/_lib/sse.ts` and played by `chatStore.ts`. A new `token` id means the agent replied again after a tool call, so the frontend restarts the text in the same bubble. Every run keeps its full event log, and a re-join replays from event 0, so a page reloaded mid-run gets the whole reply.
 
 ### Contracts that must change together
 
@@ -51,6 +51,7 @@ The proxy forwards exactly these and 404s everything else under `/api`. Ids are 
 | --- | --- | --- |
 | API shapes (`ThreadView`, `RunEvent`) | `api/schemas.py` | `app/_lib/types.ts` |
 | Interrupt payload `{"type": "confirm_buy_order", "step": 1\|2, "of": 2, "message", "symbol", "quantity", ...}` | `app/tools.py` (`buy_stock`), also read by `ask()` in `cli/session.py` | `InterruptValue` in `types.ts`, rendered by `OrderTicket.tsx` (falls back to `message` when order fields are missing) |
+| Live positions: `get_positions`' artifact, the `live_positions` event and `MessageView.live_positions` | `app/tools.py`, `api/events.py`, `api/main.py` | `chatStore.ts`, `LivePositions.tsx` |
 | Tool status labels | `TOOL_LABELS` in `api/events.py` | shown verbatim in the status bubble |
 | Markdown the model may emit | system prompt in `app/agent.py` (asks for GFM tables) | hand-rolled `app/_lib/markdown.tsx` (paragraphs, inline bold/italic/code, lists, tables) |
 

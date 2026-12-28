@@ -281,3 +281,44 @@ def test_compact_earlier_tool_results_stubs_only_bulky_results_from_earlier_turn
 def test_normalize_citations_rewrites_gpt_oss_markers_to_bracketed_numbers():
     text = "Azure grew 34%【5†L1-L7】【2†L3】 and margins held【1】; see [3]."
     assert normalize_citations(text) == "Azure grew 34%[5][2] and margins held[1]; see [3]."
+
+
+LIVE = {
+    "synthetic_ticks": False,
+    "positions": [
+        {
+            "symbol": "AAPL",
+            "quantity": 150,
+            "avg_cost": 341.741,
+            "price": 341.73,
+            "market_value": 51259.5,
+            "unrealized_pnl_pct": -0.0032,
+        },
+        {"symbol": "MSFT", "quantity": 60, "avg_cost": 457.488, "price": None},
+    ],
+}
+
+
+def _get_positions_message(**get):
+    call = {"name": "get_positions", "args": {}, "id": "c1", "type": "tool_call"}
+    with (
+        patch("app.tools.settings.trade_quality_url", "http://test"),
+        patch("app.tools.httpx.get", **get),
+        patch("app.broker_client.fetch_current_price", return_value=None),
+    ):
+        return get_positions.invoke(call)
+
+
+def test_positions_come_from_the_replay_when_it_runs():
+    request = httpx.Request("GET", "http://test/positions")
+    message = _get_positions_message(return_value=httpx.Response(200, json=LIVE, request=request))
+    assert message.artifact == {"live": True}
+    assert "SIMULATED" in message.content and "live table" in message.content
+    assert "current $341.73, unrealized P&L -0.00%, market value $51,259.50" in message.content
+    assert "MSFT: 60 shares, avg cost $457.49, no price yet" in message.content
+
+
+def test_positions_fall_back_to_the_broker_without_a_replay():
+    message = _get_positions_message(side_effect=httpx.ConnectError("refused"))
+    assert message.artifact == {"live": False}
+    assert "NVDA: 40.0 shares" in message.content and "SIMULATED" not in message.content

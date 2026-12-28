@@ -32,6 +32,8 @@ export function Chat({ initial }: { initial: ThreadView | null }) {
         return () => controller.abort();
     }, [store]);
 
+    // Only the newest live table polls; older ones are dropped.
+    const liveKey = items.findLast((it) => it.kind === "assistant" && it.live)?.key;
     const empty = items.length === 0;
     return (
         <div id="log" ref={log} className={empty ? "empty" : ""}>
@@ -41,7 +43,7 @@ export function Chat({ initial }: { initial: ThreadView | null }) {
                     item.kind === "ticket" ? (
                         <OrderTicket key={item.key} item={item} />
                     ) : (
-                        <MessageBubble key={item.key} item={item} />
+                        <MessageBubble key={item.key} item={item} showLive={item.key === liveKey} />
                     ),
                 )}
             </div>

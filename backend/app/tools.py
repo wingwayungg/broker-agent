@@ -43,10 +43,42 @@ def _is_affirmative(reply: object) -> bool:
     }
 
 
-@tool
-def get_positions() -> str:
+def _live_positions() -> dict | None:
+    """The replayed positions from kdb-trade-quality, or None when it has none."""
+    if not settings.trade_quality_url:
+        return None
+    try:
+        response = httpx.get(f"{settings.trade_quality_url}/positions", timeout=2)
+        response.raise_for_status()
+        data = response.json()
+    except httpx.HTTPError, ValueError:
+        return None
+    return data if data["positions"] else None
+
+
+def _live_line(p: dict) -> str:
+    line = f"{p['symbol']}: {p['quantity']} shares, avg cost ${p['avg_cost']:.2f}"
+    if p["price"] is None:
+        return f"{line}, no price yet"
+    return (
+        f"{line}, current ${p['price']:.2f}, "
+        f"unrealized P&L {p['unrealized_pnl_pct']:+.2f}%, "
+        f"market value ${p['market_value']:,.2f}"
+    )
+
+
+@tool(response_format="content_and_artifact")
+def get_positions() -> tuple[str, dict[str, bool]]:
     """Get all current portfolio positions with quantity, cost basis,
     current price, and unrealized P&L percentage."""
+    if live := _live_positions():
+        lines = ["These are SIMULATED positions, priced by a replay of saved market data."]
+        if live["synthetic_ticks"]:
+            lines.append("The market data is synthetic: the prices are made up.")
+        lines += [_live_line(p) for p in live["positions"]]
+        lines.append("A live table of these positions is shown under your reply.")
+        # the artifact tells the API to put that table there; the model never sees it
+        return "\n".join(lines), {"live": True}
     positions = broker_client.get_positions()
     lines = []
     for p in positions:
@@ -56,7 +88,7 @@ def get_positions() -> str:
             f"unrealized P&L {p.unrealized_pnl_pct:+.1f}%, "
             f"market value ${p.market_value:,.2f}"
         )
-    return "\n".join(lines) if lines else "No open positions."
+    return "\n".join(lines) if lines else "No open positions.", {"live": False}
 
 
 @tool
