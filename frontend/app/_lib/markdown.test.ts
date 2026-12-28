@@ -35,4 +35,10 @@ describe("renderMarkdown", () => {
         expect(out).toContain('<td class="loss" style="text-align:left">-3.5%</td>');
         expect(out).not.toContain("```");
     });
+
+    it("leaves trade-cost columns uncolored, where positive is worse", () => {
+        const out = html(["| Slippage (bps) | VWAP (bps) | Cost ($) | P&L % |", "|---|---|---|---|", "| +9.52 | -1.66 | +5.20 | +1.0% |"].join("\n"));
+        expect(out).toContain('<td style="text-align:right">+9.52</td><td style="text-align:right">-1.66</td><td style="text-align:right">+5.20</td>');
+        expect(out).toContain('<td class="gain" style="text-align:right">+1.0%</td>');
+    });
 });

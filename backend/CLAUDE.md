@@ -33,7 +33,7 @@ python -m evals.filings_eval [--judge]       # 10-K retrieval eval; needs networ
 
 Ruff: Python 3.14 target, line length 100, rules `E F I B UP`. Config lives in `pyproject.toml`.
 
-`.env` is found by `load_dotenv` walking up from `app/config.py` (the repo root works; `langgraph.json` loads `../.env`). Variables: `CEREBRAS_API_KEY`, `TAVILY_API_KEY`, `SEC_USER_AGENT`, `MONGODB_URI`; optional `LANGGRAPH_AES_KEY`, `CHECKPOINT_TTL_DAYS`, `MONGODB_DB`, `LLM_PROVIDER`, `CEREBRAS_MODEL`, `GROQ_API_KEY`, `GROQ_MODEL`, `USE_MOCK_BROKER`.
+`.env` is found by `load_dotenv` walking up from `app/config.py` (the repo root works; `langgraph.json` loads `../.env`). Variables: `CEREBRAS_API_KEY`, `TAVILY_API_KEY`, `SEC_USER_AGENT`, `MONGODB_URI`; optional `LANGGRAPH_AES_KEY`, `CHECKPOINT_TTL_DAYS`, `MONGODB_DB`, `LLM_PROVIDER`, `CEREBRAS_MODEL`, `GROQ_API_KEY`, `GROQ_MODEL`, `USE_MOCK_BROKER`, `TRADE_QUALITY_URL` (the local kdb-trade-quality API, e.g. `http://127.0.0.1:8100`; set it to add the `get_execution_quality` tool).
 
 ## Architecture
 
@@ -46,7 +46,7 @@ entry points   cli/ (ask())      api/ (main.py routes, runs.py RunManager, event
                         \                         |                                        /
 graph            app/agent.py   build_graph(checkpointer, model): agent node <-> ToolNode loop over MessagesState
                               |
-tools            app/tools.py   (8 @tool functions; ALL_TOOLS)
+tools            app/tools.py   (9 @tool functions; ALL_TOOLS, one only with TRADE_QUALITY_URL)
                      /                    |                         \
 domain    app/broker_client.py   app/research.py (3 sub-agents)   app/rag.py (10-K chunk/index/retrieve)
                      \                    /                         |

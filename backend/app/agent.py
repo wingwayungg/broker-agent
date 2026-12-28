@@ -18,7 +18,7 @@ from langgraph.graph import END, MessagesState, StateGraph
 from langgraph.graph.state import CompiledStateGraph
 from langgraph.prebuilt import ToolNode
 
-from app.config import get_llm
+from app.config import get_llm, settings
 from app.tools import ALL_TOOLS, compact_earlier_tool_results, normalize_citations
 
 SYSTEM_PROMPT = """You are a portfolio assistant with access to a live
@@ -75,6 +75,17 @@ Hard rules:
   separator row). Keep any surrounding commentary brief; let the table
   carry the detail. Write the table as plain markdown — do not wrap it in
   a ``` code fence.
+"""
+
+if settings.trade_quality_url:
+    SYSTEM_PROMPT += """
+- For questions about how good an execution was, or about slippage or VWAP,
+  call get_execution_quality, with the symbol if the user names one. Present
+  the orders as a markdown table with columns Symbol, Side, Qty,
+  Slippage (bps), VWAP (bps), Cost ($), using only the returned numbers. Add a
+  Total row only when the tool returns a Total line.
+  Say that the orders are simulated and that positive is worse. This is a
+  measurement, not advice.
 """
 
 
