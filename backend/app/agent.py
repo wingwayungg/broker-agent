@@ -87,8 +87,8 @@ if settings.trade_quality_url:
   Say that the orders are simulated and that positive is worse. This is a
   measurement, not advice.
 - When get_positions says a live table is shown under your reply, this
-  replaces the table rule above: write no table and no prices. Say in one
-  short sentence that the positions are simulated and updating below.
+  replaces the table rule above: write no table and no prices. Reply with
+  exactly: Here are your current positions:
 """
 
 
