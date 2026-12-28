@@ -314,6 +314,38 @@ main {
   font-size: 13px;
 }
 
+.table-wrap.stale { opacity: 0.55; }
+
+.tick {
+  margin-right: 4px;
+  font-size: 10px;
+}
+
+.pill {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: color-mix(in srgb, currentColor 12%, transparent);
+}
+
+.live-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: var(--gain);
+  animation: pulse 1.6s ease-in-out infinite;
+}
+
+.live-dot.stale {
+  background: var(--muted-fg);
+  animation: none;
+}
+
+@keyframes pulse {
+  50% { opacity: 0.3; }
+}
+
 .system {
   align-self: center;
   color: var(--muted-fg);
@@ -338,6 +370,10 @@ main {
   .system.pending::after {
     animation: none;
     width: auto;
+  }
+
+  .live-dot {
+    animation: none;
   }
 }
 

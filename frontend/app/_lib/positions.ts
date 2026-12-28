@@ -24,6 +24,23 @@ export function positionCells(p: LivePosition) {
     };
 }
 
+// Each symbol's last price and the way it last moved, for the arrow beside it.
+export type Ticks = Record<string, { price: number; move?: "up" | "down" }>;
+
+// An unchanged or missing price keeps the arrow it had.
+export function nextTicks(ticks: Ticks, positions: LivePosition[]): Ticks {
+    const next: Ticks = {};
+    for (const { symbol, price } of positions) {
+        const last = ticks[symbol];
+        if (price === null || price === last?.price) {
+            if (last) next[symbol] = last;
+        } else {
+            next[symbol] = { price, move: last && (price > last.price ? "up" : "down") };
+        }
+    }
+    return next;
+}
+
 // `failed`: the last poll got nothing, so `data` is from an earlier one.
 export function statusLine(data: LivePositionsData, failed: boolean) {
     const parts = ["Simulated positions"];

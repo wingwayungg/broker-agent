@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { positionCells, statusLine } from "./positions";
+import { nextTicks, positionCells, statusLine } from "./positions";
 
 const aapl = { symbol: "AAPL", quantity: 150, avg_cost: 341.741, price: 341.73, market_value: 51259.5, unrealized_pnl_pct: -0.0032 };
 
@@ -16,6 +16,16 @@ describe("live positions table", () => {
     it("shows a dash before the first quote", () => {
         const { cells } = positionCells({ ...aapl, price: null, market_value: null, unrealized_pnl_pct: null });
         expect(cells.slice(3)).toEqual(["—", "—", "—"]);
+    });
+
+    it("remembers which way each price last moved", () => {
+        const first = nextTicks({}, [aapl]);
+        expect(first.AAPL).toEqual({ price: 341.73 });
+        const up = nextTicks(first, [{ ...aapl, price: 342 }]);
+        expect(up.AAPL).toEqual({ price: 342, move: "up" });
+        expect(nextTicks(up, [{ ...aapl, price: 342 }])).toEqual(up);
+        expect(nextTicks(up, [{ ...aapl, price: null }])).toEqual(up);
+        expect(nextTicks(up, [{ ...aapl, price: 341 }]).AAPL.move).toBe("down");
     });
 
     it("says when the figures are old or made up", () => {
