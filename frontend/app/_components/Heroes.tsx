@@ -1,7 +1,7 @@
 import { useChat } from "./ChatShell";
 import { Logo } from "./Logo";
 
-export const SUGGESTIONS = ["Show my positions", "Research NVDA", "Risks in Apple's latest 10-K"];
+export const SUGGESTIONS = ["Show my positions", "How good was my execution?", "Research NVDA", "Risks in Apple's latest 10-K"];
 
 export function WelcomeHero() {
     const send = useChat((s) => s.send);
