@@ -30,8 +30,8 @@ describe("live positions table", () => {
 
     it("says when the figures are old or made up", () => {
         const data = { synthetic_ticks: false, as_of: "2026-12-23T17:32:05Z", stale: false, positions: [] };
-        expect(statusLine(data, false)).toBe("Simulated positions · replay 12:32:05 New York");
+        expect(statusLine(data, false)).toBe("Simulated positions · live figures replay market data from Dec 23, 2026 at 12:32:05 New York, streamed through a tickerplant and RDB");
         expect(statusLine(data, true)).toContain("stale");
-        expect(statusLine({ ...data, stale: true, synthetic_ticks: true }, false)).toBe("Simulated positions · made-up prices · replay 12:32:05 New York · stale: not updating");
+        expect(statusLine({ ...data, stale: true, synthetic_ticks: true }, false)).toBe("Simulated positions · live figures replay made-up market data from Dec 23, 2026 at 12:32:05 New York, streamed through a tickerplant and RDB · stale: not updating");
     });
 });
