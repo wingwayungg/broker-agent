@@ -28,6 +28,7 @@ jobs:
 
       - uses: anthropics/claude-code-action@v1
         with:
+          allowed_bots: github-actions
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           prompt: |
             /code-review high --comment ${{ github.event.pull_request.number }}
@@ -50,6 +51,7 @@ jobs:
 
       - uses: anthropics/claude-code-action@v1
         with:
+          allowed_bots: github-actions
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           prompt: |
             /security-review
