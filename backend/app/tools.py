@@ -18,13 +18,17 @@ human-in-the-loop rather than just an LLM being told to ask nicely.
 """
 
 import re
+from datetime import datetime
 from typing import Annotated
+from zoneinfo import ZoneInfo
 
+import httpx
 from langchain_core.tools import InjectedToolCallId, tool
 from langgraph.prebuilt import InjectedState
 from langgraph.types import interrupt
 
 from app.broker_client import broker_client
+from app.config import settings
 from app.rag import EXCERPTS_PER_SEARCH, SectionName
 from app.rag import search_filings as _search_filings
 from app.research import research_stock as _research_stock
@@ -106,6 +110,58 @@ def get_bracket_order_status(symbol: str) -> str:
         f"take-profit: {status.take_profit_status or 'n/a'}, "
         f"stop-loss: {status.stop_loss_status or 'n/a'}"
     )
+
+
+def _signed(value: float | None) -> str:
+    return "n/a" if value is None else f"{value:+.2f}"
+
+
+def _twap(rows: list[dict]) -> dict | None:
+    return next((r for r in rows if r["strategy"] == "TWAP"), None)
+
+
+@tool
+def get_execution_quality(symbol: str | None = None) -> str:
+    """How well orders were executed: slippage against the arrival price,
+    difference from market VWAP, and cost, per order and in total. Pass a
+    symbol for one stock, or leave it out for every order."""
+    params = {"symbol": symbol.strip().upper()} if symbol else {}
+    try:
+        response = httpx.get(f"{settings.trade_quality_url}/executions", params=params, timeout=10)
+        response.raise_for_status()
+        data = response.json()
+    except (httpx.HTTPError, ValueError) as e:
+        return f"[trade-quality API unavailable: {e}]"
+
+    orders = data["orders"]
+    if not orders:
+        return "No orders found."
+    lines = ["These are SIMULATED TWAP orders, not real trades."]
+    if data["synthetic_ticks"]:
+        lines.append("The market data is synthetic: the prices are made up.")
+    for order in orders:
+        arrival = datetime.fromisoformat(order["arrival"]).astimezone(ZoneInfo("America/New_York"))
+        line = f"{order['symbol']} {order['side']} {order['qty']} on {arrival:%Y-%m-%d}"
+        if result := _twap(order["results"]):
+            price = result["avg_price"]
+            line += (
+                f": filled {result['filled']}, "
+                f"avg price {'n/a' if price is None else f'${price:.3f}'}, "
+                f"slippage {_signed(result['slippage_bps'])} bps, "
+                f"VWAP {_signed(result['vwap_bps'])} bps, "
+                f"cost $ {_signed(result['cost'])}"
+            )
+        if order.get("note"):
+            line += f" ({order['note']})"
+        lines.append(line)
+    if len(orders) > 1 and (total := _twap(data.get("summary", []))):
+        lines.append(
+            f"Total: slippage {_signed(total['slippage_bps'])} bps over {total['orders']} orders, "
+            f"VWAP {_signed(total['vwap_bps'])} bps over {total['vwap_orders']} orders, "
+            f"cost $ {_signed(total['cost'])}"
+        )
+    lines.append("Positive is worse, negative is better.")
+    return "\n".join(lines)
 
 
 @tool
@@ -253,6 +309,8 @@ ALL_TOOLS = [
     search_filings,
     buy_stock,
 ]
+if settings.trade_quality_url:
+    ALL_TOOLS.append(get_execution_quality)
 
 
 # Tools whose results are long and already relayed in the agent's own reply:

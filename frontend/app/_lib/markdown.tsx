@@ -41,6 +41,9 @@ function splitRow(line: string) {
 const TABLE_SEP_RE = /^\s*\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)+\|?\s*$/;
 const NUMERIC_CELL_RE = /^[+\-−]?\$?[+\-−]?[\d,]+(\.\d+)?%?$/;
 
+// Trade costs, where a positive figure is the bad one, so gain/loss colors would mislead.
+const COST_HEADER_RE = /^(slippage|vwap|cost)\b/i;
+
 const cellValue = (cell: string) => cell.replace(/\*\*|\*/g, "").trim();
 
 function signClass(cell: string) {
@@ -65,6 +68,7 @@ function Table({ lines }: { lines: string[] }) {
         const values = rows.map((r) => cellValue(r[col] || "")).filter((v) => v && !/^([-–—]|n\/a)$/i.test(v));
         return values.length && values.every((v) => NUMERIC_CELL_RE.test(v)) ? "right" : "left";
     });
+    const isCost = header.map((h) => COST_HEADER_RE.test(cellValue(h)));
     const textAlign = (i: number) => ({ textAlign: aligns[i] || "left" });
     return (
         <div className="table-wrap">
@@ -82,7 +86,7 @@ function Table({ lines }: { lines: string[] }) {
                     {rows.map((row, r) => (
                         <tr key={r}>
                             {row.map((c, i) => (
-                                <td key={i} className={signClass(c)} style={textAlign(i)}>
+                                <td key={i} className={isCost[i] ? undefined : signClass(c)} style={textAlign(i)}>
                                     {inlineMd(c)}
                                 </td>
                             ))}

@@ -164,6 +164,7 @@ httptools==0.9.0
 httpx==0.29.0
     # via
     #   -c requirements.txt
+    #   -r requirements.in
     #   jupyterlab
     #   langchain-core
     #   langgraph-api

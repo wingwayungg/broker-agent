@@ -17,6 +17,7 @@ TOOL_LABELS = {
     "research_stock": "Researching",
     "search_filings": "Searching 10-K filings",
     "buy_stock": "Preparing your order",
+    "get_execution_quality": "Checking execution quality",
 }
 
 
