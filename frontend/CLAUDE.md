@@ -43,7 +43,13 @@ Next.js App Router with React 19, state in Zustand. There is no component test s
 
 ### The /api proxy
 
-The browser only talks to same-origin `/api/*`; the agent API listens on localhost. One route handler per endpoint under `app/api/threads/` (sharing `app/_lib/proxy.ts`) forwards exactly the four thread routes and `/api/positions`, streaming the body through. These are route handlers rather than a `rewrite` because rewrites have their own proxy timeout and compression, and a closed tab here aborts the upstream request. Anything else under `/api` is a 404.
+The browser only talks to same-origin `/api/*`; the agent API listens on localhost. One route handler per endpoint under `app/api/threads/` (sharing `app/_lib/proxy.ts`) forwards exactly the four thread routes and `/api/positions`, streaming the body through. These are route handlers rather than a `rewrite` because rewrites have their own proxy timeout and compression, and a closed tab here aborts the upstream request. Anything else under `/api` is a 404, apart from the two `/api/ivr` routes below.
+
+### Call assistant
+
+A demo phone call with the Lex bot in `../ivr/`. `app/api/ivr/` calls Lex from this server (`_lib/lex.ts`, limits in `_lib/ivrRoute.ts`). In the browser, `_lib/callStore.ts` holds the call's states, with the network and audio passed in so it is testable; `_lib/callAudio.ts` records, converts to the 16 kHz PCM Lex takes, and plays replies. `CallAssistantSlot` renders the header button only when `IVR_BOT_ID` and `IVR_BOT_ALIAS_ID` are set, checked per request.
+
+To run it locally, sign in to the `lex-demo` profile and start with `AWS_PROFILE=lex-demo IVR_BOT_ID=... IVR_BOT_ALIAS_ID=... make dev` (the IDs are the `ivr/` stack's outputs).
 
 - `proxy.ts` (the Next proxy file, not `app/_lib/proxy.ts`) 404s every `/api/threads/:id/...` whose id isn't a UUID. This is a security check, not cosmetics: `..` survives `encodeURIComponent` and `fetch` would collapse it into routes outside the thread ones. `proxyMatcher.test.ts` covers the matcher regex.
 - `threads/[threadId]/messages/route.ts` is also the rate limiter (`ratelimit.ts`, an in-process `SlidingWindowLimiter`, 7 messages a minute per `Fly-Client-IP`). Before each send it reads the thread's interrupt: a message while paused on an order confirmation is a decision and is never counted or refused. Any other send is refused with 429 past the limit, otherwise counted, and counted sends the API rejects or can't reach are refunded. State lives in this Node process, which is fine for a single machine and forgotten on restart.

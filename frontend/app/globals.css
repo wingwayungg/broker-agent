@@ -555,9 +555,201 @@ footer {
   cursor: default;
 }
 
+/* The IVR demo: a header button and its call panel. */
+header button.call-button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+  border: 1px solid var(--accent);
+  color: var(--accent);
+  font-weight: 500;
+}
+
+header button.call-button:hover {
+  background: var(--accent);
+  color: var(--accent-fg);
+}
+
+.call-button svg {
+  width: 14px;
+  height: 14px;
+}
+
+.call-panel {
+  position: fixed;
+  inset: 0 0 0 auto;
+  width: min(380px, 100%);
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+  border-left: 1px solid var(--border);
+  box-shadow: -8px 0 24px rgba(0, 0, 0, 0.12);
+  z-index: 10;
+}
+
+.call-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--border);
+}
+
+.call-head h2 {
+  margin: 0;
+  font-size: 15px;
+}
+
+.call-status {
+  margin: 2px 0 0;
+  font-size: 13px;
+  color: var(--muted-fg);
+}
+
+.call-status.recording { color: var(--loss); }
+.call-status.transferred { color: var(--ticket-fg); }
+
+.call-close {
+  background: none;
+  border: none;
+  color: var(--muted-fg);
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.call-log {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.call-intro {
+  margin: 0;
+  color: var(--muted-fg);
+}
+
+.call-line {
+  display: flex;
+  flex-direction: column;
+  max-width: 90%;
+  align-self: flex-start;
+}
+
+.call-line.caller {
+  align-self: flex-end;
+  align-items: flex-end;
+}
+
+.call-line.caller span {
+  background: var(--surface);
+  border-radius: 14px;
+  padding: 7px 12px;
+}
+
+.call-line.error {
+  padding: 7px 12px;
+  color: var(--error-fg);
+}
+
+.call-line small {
+  margin-top: 2px;
+  color: var(--muted-fg);
+  font-size: 12px;
+}
+
+.call-transfer {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 14px;
+  background: var(--ticket-bg);
+  border: 1px solid var(--ticket-border);
+  color: var(--ticket-fg);
+  border-radius: 12px;
+}
+
+.call-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.call-choices button,
+.call-row button {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  color: var(--fg);
+  border-radius: 999px;
+  padding: 7px 14px;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.call-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 16px max(16px, env(safe-area-inset-bottom));
+  border-top: 1px solid var(--border);
+}
+
+.call-row {
+  display: flex;
+  gap: 8px;
+}
+
+.call-row input {
+  flex: 1;
+  min-width: 0;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  color: var(--fg);
+  padding: 7px 14px;
+  font-family: inherit;
+  font-size: 14px;
+}
+
+.call-mic,
+.call-row button.call-mic {
+  flex: 1;
+  background: var(--accent);
+  border: 1px solid var(--accent);
+  color: var(--accent-fg);
+  border-radius: 999px;
+  padding: 11px 16px;
+  font-size: 15px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.call-row button.call-mic.on {
+  background: var(--loss);
+  border-color: var(--loss);
+}
+
+.call-row button.call-hangup { color: var(--loss); }
+
+.call-row button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
 @media (max-width: 600px) {
   :root { --gutter: 16px; }
   header { padding-block: 12px; }
+  header .title { font-size: 13px; }
+  header button { padding-inline: 8px; }
+  header button { white-space: nowrap; }
+  .wide-only { display: none; }
   #log-inner { padding-top: 20px; }
   .msg { max-width: 88%; }
   footer { padding-bottom: max(16px, env(safe-area-inset-bottom)); }
