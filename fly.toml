@@ -3,6 +3,10 @@ primary_region = "iad"
 
 [build]
 
+[env]
+  # The call assistant's AWS role (ivr/). Not a credential: only this app's Fly identity can assume it.
+  AWS_ROLE_ARN = "arn:aws:iam::285263461831:role/broker-ivr-web"
+
 [http_service]
   internal_port = 3000
   force_https = true

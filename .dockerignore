@@ -22,6 +22,8 @@ backend/cli/
 backend/requirements-dev.*
 backend/pyproject.toml
 backend/langgraph.json
+# Deployed to AWS on its own; the web app only calls the bot.
+ivr/
 frontend/**/*.test.ts
 README.md
 CLAUDE.md

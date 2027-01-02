@@ -2,7 +2,7 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-The repo has two halves, each with its own `CLAUDE.md` that covers its internals (read it when working there). This file covers what spans both: shared commands, the contract between them, the request path, and how they ship together.
+`ivr/` is a separate Amazon Lex demo (own `CLAUDE.md`, own AWS account) that the web app calls from its "Call assistant" panel. The rest of the repo has two halves, each with its own `CLAUDE.md` that covers its internals (read it when working there). This file covers what spans both: shared commands, the contract between them, the request path, and how they ship together.
 
 - `backend/`: Python. LangGraph agent (`app/`), FastAPI API (`api/`), terminal chat (`cli/`), tests, evals.
 - `frontend/`: Next.js app (SSR pages and an `/api` proxy).
@@ -41,6 +41,10 @@ The browser only ever talks to same-origin `/api/*`. The FastAPI app listens on 
 
 `GET /api/positions` is the one other route: it passes through kdb-trade-quality's `/positions` for the live table, which polls it every second (404 without `TRADE_QUALITY_URL`, 502 with no replay). The proxy forwards exactly these and 404s everything else under `/api`. Ids are UUIDs: FastAPI 422s malformed ones, and the proxy (`frontend/proxy.ts`) 404s them first as a security check (`..` would otherwise escape the thread routes).
 
+### The call assistant
+
+`POST /api/ivr/session` and `POST /api/ivr/session/{id}/turn` are the exception to the proxy: Next.js answers them itself by calling the Lex bot in `ivr/` (`frontend/app/_lib/lex.ts`), and FastAPI is not involved. They exist only where `IVR_BOT_ID` and `IVR_BOT_ALIAS_ID` are set, which also shows the header button. The bot's `route` and `reason` session attributes (`ivr/lambda/handler.ts`) drive the panel's transfer notice.
+
 ### SSE events
 
 `token {id, text}`, `status {label}`, `live_positions {}`, `interrupt` (payload as-is), `done`, `error`. Schema in `backend/api/schemas.py`, emitted by `backend/api/events.py`, parsed by `frontend/app/_lib/sse.ts` and played by `chatStore.ts`. A new `token` id means the agent replied again after a tool call, so the frontend restarts the text in the same bubble. Every run keeps its full event log, and a re-join replays from event 0, so a page reloaded mid-run gets the whole reply.
@@ -60,7 +64,7 @@ The browser only ever talks to same-origin `/api/*`. The FastAPI app listens on 
 ### Behaviours that depend on both sides
 
 - **Resume vs new message** is decided by the backend from the thread's pending interrupt, never by the client. The proxy reads the same interrupt to decide whether a send is an order decision.
-- **Rate limiting lives only in the proxy** (`messages/route.ts`, 7 messages a minute per `Fly-Client-IP`, in-process). A message sent while paused on an order confirmation is a decision and is never counted or refused. The backend does no limiting.
+- **Chat rate limiting lives only in the proxy** (`messages/route.ts`, 7 messages a minute per `Fly-Client-IP`, in-process). A message sent while paused on an order confirmation is a decision and is never counted or refused. The backend does no limiting. The `/api/ivr` routes have their own limiter (`ivrRoute.ts`): 20 a minute per client and 500 a day overall, since Lex bills per request.
 - **Streaming must not be buffered.** The frontend uses route handlers instead of `rewrites` (rewrites add their own timeout and compression) and sets `compress: false` in `next.config.ts` (gzip held SSE back into one chunk). A closed tab aborts the upstream request, but the backend run keeps going and can be re-joined.
 - **Runs and rate-limit state are in-process** on both sides, so the deployment is a single machine.
 - **A thread read must see a run or a reply.** `read_thread` checks for an active run before reading state, so a page rendered while a run finishes never ends up with neither.

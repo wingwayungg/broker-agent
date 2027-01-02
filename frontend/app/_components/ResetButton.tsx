@@ -20,8 +20,9 @@ export function ResetButton() {
             type="button"
             onClick={live ? reset : () => router.push("/")}
             disabled={busy}
+            aria-label="New conversation"
         >
-            New conversation
+            New<span className="wide-only"> conversation</span>
         </button>
     );
 }

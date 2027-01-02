@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { CallAssistantSlot } from "./CallAssistantSlot";
 import { Logo } from "./Logo";
 import { ResetButton } from "./ResetButton";
 
@@ -15,6 +16,9 @@ export function Header() {
                 prerendered shell rather than blocking it. */}
             <Suspense fallback={null}>
                 <ResetButton />
+            </Suspense>
+            <Suspense fallback={null}>
+                <CallAssistantSlot />
             </Suspense>
             <a
                 className="github"

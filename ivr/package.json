@@ -1,0 +1,29 @@
+{
+  "name": "broker-portfolio-ivr",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@10.34.5",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "synth": "cdk synth",
+    "chat": "tsx scripts/chat.ts"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "esbuild"
+    ]
+  },
+  "devDependencies": {
+    "@aws-sdk/client-lex-runtime-v2": "^3.1200.0",
+    "@types/aws-lambda": "^8.10.166",
+    "@types/node": "^24.19.5",
+    "aws-cdk": "^2.1153.0",
+    "aws-cdk-lib": "^2.280.1",
+    "constructs": "^10.8.1",
+    "esbuild": "^0.28.2",
+    "tsx": "^4.23.18",
+    "typescript": "^6.0.3",
+    "vitest": "^5.1.2"
+  }
+}
